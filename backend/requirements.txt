@@ -1,0 +1,15 @@
+pandas
+numpy
+yfinance
+python-dotenv
+fastapi
+uvicorn
+joblib
+scikit-learn
+xgboost
+sqlalchemy
+psycopg2-binary
+pytest
+httpx
+mlflow-skinny
+alembic

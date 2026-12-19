@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: candlesense-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-candlesense}
+      POSTGRES_USER: ${POSTGRES_USER:-candlesense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-candlesense}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-candlesense} -d ${POSTGRES_DB:-candlesense}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: candlesense-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-candlesense}:${POSTGRES_PASSWORD:-candlesense}@postgres:5432/${POSTGRES_DB:-candlesense}
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000
+      DEFAULT_TICKER: ${DEFAULT_TICKER:-AAPL}
+      FETCH_PERIOD: ${FETCH_PERIOD:-1y}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml_pipeline/data:/app/ml_pipeline/data
+      - ./ml_pipeline/models:/app/ml_pipeline/models
+      - ./mlruns:/app/mlruns
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://127.0.0.1:8000
+    container_name: candlesense-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
